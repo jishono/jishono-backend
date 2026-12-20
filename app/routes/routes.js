@@ -7,7 +7,7 @@ module.exports = app => {
   const { auth } = require("../routes/auth.js")
   const admin = require("../routes/admin.js")
   const msg = require("../locale/msg.json")
-  const rateLimit = require("express-rate-limit")
+  const { rateLimit } = require("express-rate-limit")
 
   const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20 })
 
