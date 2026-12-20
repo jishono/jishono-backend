@@ -1,3 +1,18 @@
 #!/bin/sh
 set -e
-exec /usr/src/app/node_modules/.bin/nodemon --exec "/bin/sh /usr/src/app/docker-exec.dev.sh"
+
+LOCKFILE=/usr/src/app/package-lock.json
+HASH_FILE=/usr/src/app/node_modules/.install-hash
+
+current=$(md5sum "$LOCKFILE" | cut -d' ' -f1)
+stored=$(cat "$HASH_FILE" 2>/dev/null || echo "")
+
+# Install before starting nodemon: nodemon itself lives in node_modules.
+if [ "$current" != "$stored" ] || [ ! -x /usr/src/app/node_modules/.bin/nodemon ]; then
+  echo "[dev] package-lock.json changed or node_modules incomplete -- running npm ci..."
+  rm -f "$HASH_FILE"
+  npm ci --cache /tmp/.npm-cache
+  echo "$current" > "$HASH_FILE"
+fi
+
+exec /usr/src/app/node_modules/.bin/nodemon --exec "node server.js"
