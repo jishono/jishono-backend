@@ -3,7 +3,7 @@
 const Anthropic = require('@anthropic-ai/sdk');
 const db = require('../db/database');
 
-const MODEL = 'claude-sonnet-4-6';
+const MODEL = 'claude-sonnet-5-5';
 const SOURCE_LABEL = 'AI';
 
 // ---------------------------------------------------------------------------
@@ -381,12 +381,20 @@ async function translateBatch(client, words, systemPrompt, { includeExamples = t
 
   const response = await client.messages.create({
     model: MODEL,
-    max_tokens: 4096,
+    max_tokens: 16000,
+    output_config: { effort: 'low' },
     system: systemPrompt,
     messages: [{ role: 'user', content: userMessage }],
   });
 
-  let raw = response.content[0].text.trim();
+  // Thinking is on by default, so the first block may be a thinking block
+  const textBlock = response.content.find((b) => b.type === 'text');
+  if (!textBlock) {
+    console.error(`[translate] No text in response (stop_reason: ${response.stop_reason})`);
+    return null;
+  }
+
+  let raw = textBlock.text.trim();
 
   const fenceMatch = raw.match(/^```(?:json)?\s*\n?([\s\S]*?)\n?\s*```$/);
   if (fenceMatch) raw = fenceMatch[1].trim();
